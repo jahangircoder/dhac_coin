@@ -725,6 +725,115 @@ export async function awardCoins(params: {
   return record;
 }
 
+export async function awardCoinsToAllStudents(params: {
+  mentorUserId: string;
+  activityId: string;
+  remarks: string;
+}): Promise<CoinRecord[]> {
+  const now = new Date();
+  const transactionDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(
+    2,
+    '0'
+  )}-${String(now.getDate()).padStart(2, '0')}`;
+  const transactionTime = `${String(now.getHours()).padStart(2, '0')}:${String(
+    now.getMinutes()
+  ).padStart(2, '0')}`;
+  const baseStamp = Date.now().toString().slice(-6);
+
+  const sb = getSupabaseAdminClient();
+  if (sb) {
+    const [mentorRes, activityRes] = await Promise.all([
+      sb.from('profiles').select('*').eq('user_id', params.mentorUserId).maybeSingle(),
+      sb
+        .from('activities')
+        .select('*')
+        .eq('activity_id', params.activityId)
+        .eq('status', 'Active')
+        .maybeSingle(),
+    ]);
+
+    const mentor = mentorRes.data;
+    const activity = activityRes.data;
+    if (!mentor || mentor.role !== 'Mentor') throw new Error('Invalid mentor account.');
+    if (!activity) throw new Error('Selected activity is not active.');
+
+    const mId = String(mentor.mentor_id || mentor.user_id);
+    const { data: students, error: studentsErr } = await sb
+      .from('student_assignments')
+      .select('*')
+      .eq('mentor_id', mId)
+      .order('student_ad_no', { ascending: true });
+    if (studentsErr) throw new Error(studentsErr.message);
+    if (!students || students.length === 0) {
+      throw new Error('No students are assigned to this mentor.');
+    }
+
+    const remarksText = params.remarks.trim() || `Awarded for ${activity.activity_name}`;
+    const records: CoinRecord[] = students.map((student, idx) => ({
+      transactionId: `TXN-${baseStamp}${String(idx).padStart(2, '0')}${Math.floor(10 + Math.random() * 89)}`,
+      transactionDate,
+      transactionTime,
+      mentorId: mId,
+      mentorName: String(mentor.full_name),
+      studentAdNo: String(student.student_ad_no),
+      studentName: String(student.student_name),
+      activityId: String(activity.activity_id),
+      activityName: String(activity.activity_name),
+      coinPoints: Number(activity.coin_points),
+      remarks: remarksText,
+      status: 'Approved',
+    }));
+
+    const { error: insertErr } = await sb.from('coin_records').insert(
+      records.map((r) => ({
+        transaction_id: r.transactionId,
+        transaction_date: r.transactionDate,
+        transaction_time: r.transactionTime,
+        mentor_id: r.mentorId,
+        mentor_name: r.mentorName,
+        student_ad_no: r.studentAdNo,
+        student_name: r.studentName,
+        activity_id: r.activityId,
+        activity_name: r.activityName,
+        coin_points: r.coinPoints,
+        remarks: r.remarks,
+        status: r.status,
+      }))
+    );
+    if (insertErr) throw new Error(insertErr.message);
+    return records;
+  }
+
+  const mentor = localState.users.find((u) => u.userId === params.mentorUserId);
+  if (!mentor || mentor.role !== 'Mentor') throw new Error('Invalid mentor account.');
+  const mId = mentor.mentorId || mentor.userId;
+  const students = localState.studentAssignments.filter((s) => s.mentorId === mId);
+  const activity = localState.activities.find(
+    (a) => a.activityId === params.activityId && a.status === 'Active'
+  );
+  if (students.length === 0) throw new Error('No students are assigned to this mentor.');
+  if (!activity) throw new Error('Selected activity is not active.');
+
+  const remarksText = params.remarks.trim() || `Awarded for ${activity.activityName}`;
+  const records: CoinRecord[] = students.map((student, idx) => ({
+    transactionId: `TXN-${baseStamp}${String(idx).padStart(2, '0')}${Math.floor(10 + Math.random() * 89)}`,
+    transactionDate,
+    transactionTime,
+    mentorId: mId,
+    mentorName: mentor.fullName,
+    studentAdNo: student.studentAdNo,
+    studentName: student.studentName,
+    activityId: activity.activityId,
+    activityName: activity.activityName,
+    coinPoints: activity.coinPoints,
+    remarks: remarksText,
+    status: 'Approved',
+  }));
+
+  localState.coinRecords = [...records, ...localState.coinRecords];
+  return records;
+}
+
 export async function toggleTransactionStatus(transactionId: string): Promise<CoinRecord> {
   const sb = getSupabaseAdminClient();
   if (sb) {

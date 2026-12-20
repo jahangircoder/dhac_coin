@@ -12,6 +12,7 @@ import {
 import {
   authenticateUser,
   awardCoins,
+  awardCoinsToAllStudents,
   createActivity,
   createStudentAssignment,
   deleteActivity,
@@ -247,6 +248,33 @@ async function startServer() {
         res.status(201).json(record);
       } catch (err) {
         res.status(400).json({ error: err instanceof Error ? err.message : 'Award failed.' });
+      }
+    }
+  );
+
+  // Mentor: Award Coins to All Assigned Students at Once
+  app.post(
+    '/api/coin-records/bulk',
+    requireAuth,
+    requireRole('Mentor'),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const { activityId, remarks } = req.body as {
+          activityId?: string;
+          remarks?: string;
+        };
+        if (!activityId) {
+          res.status(400).json({ error: 'activityId is required.' });
+          return;
+        }
+        const records = await awardCoinsToAllStudents({
+          mentorUserId: req.auth!.userId,
+          activityId,
+          remarks: typeof remarks === 'string' ? remarks : '',
+        });
+        res.status(201).json({ records });
+      } catch (err) {
+        res.status(400).json({ error: err instanceof Error ? err.message : 'Bulk award failed.' });
       }
     }
   );

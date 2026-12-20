@@ -52,6 +52,7 @@ import {
 import { formatDisplayDate } from './utils/calculations';
 import {
   apiAwardCoins,
+  apiAwardCoinsToAll,
   apiCreateActivity,
   apiCreateStudent,
   apiDeleteActivity,
@@ -204,6 +205,45 @@ export default function App() {
           'error'
         );
       return false;
+      }
+    },
+    [currentUser, syncedStudentAssignments, activities, requestConfirm, pushToast]
+  );
+
+  const handleAwardCoinsToAll = useCallback(
+    async ({
+      activityId,
+      remarks,
+    }: {
+      activityId: string;
+      remarks: string;
+    }): Promise<boolean> => {
+      if (!currentUser || currentUser.role !== 'Mentor') return false;
+      const mId = currentUser.mentorId || currentUser.userId;
+      const assignedCount = syncedStudentAssignments.filter((s) => s.mentorId === mId).length;
+      const activity = activities.find((a) => a.activityId === activityId);
+      const confirmed = await requestConfirm({
+        title: 'Confirm Bulk Coin Award',
+        message: `Award +${activity?.coinPoints ?? ''} Sanabil Coins to ALL ${assignedCount} assigned students for "${activity?.activityName || activityId}"?`,
+        confirmLabel: `Award to All ${assignedCount}`,
+      });
+      if (!confirmed) return false;
+      try {
+        const { records } = await apiAwardCoinsToAll({ activityId, remarks });
+        setCoinRecords((prev) => [...records, ...prev]);
+        setUnreadNotifCount((c) => c + records.length);
+        pushToast(
+          `Awarded +${activity?.coinPoints ?? ''} Coins to All`,
+          `${records.length} students · ${activity?.activityName || activityId}`
+        );
+        return true;
+      } catch (err) {
+        pushToast(
+          'Unable to award coins to all students',
+          err instanceof Error ? err.message : 'Verify student assignments and active activity.',
+          'error'
+        );
+        return false;
       }
     },
     [currentUser, syncedStudentAssignments, activities, requestConfirm, pushToast]
@@ -918,6 +958,7 @@ export default function App() {
               studentAssignments={syncedStudentAssignments}
               activities={activities}
               onAwardCoins={handleAwardCoins}
+              onAwardCoinsToAll={handleAwardCoinsToAll}
               preselectedStudentAdNo={preselectedStudentAdNo}
               onClearPreselectedStudent={() => setPreselectedStudentAdNo(null)}
               onQuickGiveCoinsToStudent={handleQuickGiveCoinsToStudent}

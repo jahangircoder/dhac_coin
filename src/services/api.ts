@@ -135,6 +135,16 @@ export function apiAwardCoins(payload: {
   });
 }
 
+export function apiAwardCoinsToAll(payload: {
+  activityId: string;
+  remarks: string;
+}): Promise<{ records: CoinRecord[] }> {
+  return apiRequest<{ records: CoinRecord[] }>('/api/coin-records/bulk', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
 export function apiToggleTransactionStatus(transactionId: string): Promise<CoinRecord> {
   return apiRequest<CoinRecord>(
     `/api/coin-records/${encodeURIComponent(transactionId)}/status`,

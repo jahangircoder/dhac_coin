@@ -42,6 +42,10 @@ interface MentorViewsProps {
     activityId: string;
     remarks: string;
   }) => Promise<boolean> | boolean;
+  onAwardCoinsToAll: (payload: {
+    activityId: string;
+    remarks: string;
+  }) => Promise<boolean> | boolean;
   preselectedStudentAdNo: string | null;
   onClearPreselectedStudent: () => void;
   onQuickGiveCoinsToStudent: (studentAdNo: string) => void;
@@ -52,6 +56,7 @@ export function GiveCoinsFormCard({
   activities,
   coinRecords,
   onAwardCoins,
+  onAwardCoinsToAll,
   preselectedStudentAdNo,
   onClearPreselectedStudent,
   compact = false,
@@ -61,6 +66,10 @@ export function GiveCoinsFormCard({
   coinRecords: CoinRecord[];
   onAwardCoins: (payload: {
     studentAdNo: string;
+    activityId: string;
+    remarks: string;
+  }) => Promise<boolean> | boolean;
+  onAwardCoinsToAll: (payload: {
     activityId: string;
     remarks: string;
   }) => Promise<boolean> | boolean;
@@ -85,6 +94,7 @@ export function GiveCoinsFormCard({
     return list;
   }, [activeActivities]);
 
+  const [awardMode, setAwardMode] = useState<'single' | 'all'>('single');
   const [studentQuery, setStudentQuery] = useState('');
   const [selectedStudentAdNo, setSelectedStudentAdNo] = useState<string>(
     preselectedStudentAdNo || ''
@@ -101,6 +111,7 @@ export function GiveCoinsFormCard({
 
   React.useEffect(() => {
     if (preselectedStudentAdNo) {
+      setAwardMode('single');
       setSelectedStudentAdNo(preselectedStudentAdNo);
       const found = assignedStudents.find((s) => s.studentAdNo === preselectedStudentAdNo);
       if (found) {
@@ -177,12 +188,28 @@ export function GiveCoinsFormCard({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedStudentAdNo) {
-      setFormError('Please select a student assigned to you.');
-      return;
-    }
     if (!selectedActivity) {
       setFormError('No active coin activity is currently available.');
+      return;
+    }
+    if (awardMode === 'all') {
+      if (assignedStudents.length === 0) {
+        setFormError('No students are assigned to you.');
+        return;
+      }
+      const ok = await onAwardCoinsToAll({
+        activityId: selectedActivity.activityId,
+        remarks: remarks.trim(),
+      });
+      if (ok) {
+        setRemarks('');
+        setFormError('');
+      }
+      return;
+    }
+
+    if (!selectedStudentAdNo) {
+      setFormError('Please select a student assigned to you.');
       return;
     }
     const ok = await onAwardCoins({
@@ -205,8 +232,59 @@ export function GiveCoinsFormCard({
         <h2 className="text-base font-bold text-[#172554]">Give Coins to Student</h2>
       </div>
 
+      {/* Recipient Mode Toggle: Single Student vs All Students */}
+      <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg mb-3.5">
+        <button
+          type="button"
+          onClick={() => {
+            setAwardMode('single');
+            setFormError('');
+          }}
+          className={`py-1.5 px-2 text-xs font-bold rounded-md transition cursor-pointer ${
+            awardMode === 'single'
+              ? 'bg-white text-[#172554] shadow-xs'
+              : 'text-[#64748B] hover:text-[#172554]'
+          }`}
+        >
+          Single Student
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setAwardMode('all');
+            setShowDropdown(false);
+            setFormError('');
+          }}
+          className={`py-1.5 px-2 text-xs font-bold rounded-md transition cursor-pointer flex items-center justify-center gap-1.5 ${
+            awardMode === 'all'
+              ? 'bg-[#2563EB] text-white shadow-xs'
+              : 'text-[#64748B] hover:text-[#172554]'
+          }`}
+        >
+          <Users className="w-3.5 h-3.5" />
+          All Students ({assignedStudents.length})
+        </button>
+      </div>
+
       <form onSubmit={handleSubmit} className="space-y-3.5 flex-1 flex flex-col">
-        {/* Field 1: Search Student by Name or AD No */}
+        {awardMode === 'all' ? (
+          <div className="rounded-xl border border-[#2563EB]/25 bg-[#EFF6FF] px-3.5 py-3 text-xs text-[#1E3A8A]">
+            <div className="font-bold flex items-center gap-1.5">
+              <Users className="w-4 h-4 text-[#2563EB] shrink-0" />
+              <span>Bulk Award Mode Active</span>
+            </div>
+            <p className="mt-1 text-[#334155]">
+              All <span className="font-bold text-[#172554]">{assignedStudents.length}</span> assigned
+              students will receive{' '}
+              <span className="font-bold text-[#2563EB]">
+                +{selectedActivity?.coinPoints ?? 0} Coins
+              </span>{' '}
+              each at once.
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Field 1: Search Student by Name or AD No */}
         <div className="relative">
           <label className="block text-xs font-semibold text-[#1E293B] mb-1.5">
             Search Student
@@ -312,6 +390,8 @@ export function GiveCoinsFormCard({
             ))}
           </select>
         </div>
+          </>
+        )}
 
         {/* Field 3: Select Category */}
         <div>
@@ -374,9 +454,14 @@ export function GiveCoinsFormCard({
               Coin Value: <span className="tabular-nums">{selectedActivity?.coinPoints ?? 0} Coins</span>
             </span>
           </div>
-          {selectedStudent && (
+          {awardMode === 'single' && selectedStudent && (
             <span className="text-xs text-[#64748B] truncate max-w-[130px]">
               Bal: {getStudentTotalCoins(coinRecords, selectedStudent.studentAdNo)}
+            </span>
+          )}
+          {awardMode === 'all' && (
+            <span className="text-xs font-semibold text-[#2563EB] tabular-nums">
+              Total: {((selectedActivity?.coinPoints ?? 0) * assignedStudents.length).toLocaleString()} Coins
             </span>
           )}
         </div>
@@ -405,12 +490,14 @@ export function GiveCoinsFormCard({
         {/* Field 6: Award Coins Button */}
         <button
           type="submit"
-          disabled={!selectedActivity}
+          disabled={!selectedActivity || (awardMode === 'all' && assignedStudents.length === 0)}
           className="mt-auto w-full py-3 px-4 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-[0.99] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition cursor-pointer disabled:opacity-50"
         >
           <Gift className="w-4 h-4 shrink-0" />
           <span className="whitespace-nowrap">
-            Award {selectedActivity?.coinPoints ?? 0} Coins
+            {awardMode === 'all'
+              ? `Award ${selectedActivity?.coinPoints ?? 0} Coins to All (${assignedStudents.length})`
+              : `Award ${selectedActivity?.coinPoints ?? 0} Coins`}
           </span>
         </button>
       </form>
@@ -427,6 +514,7 @@ export function MentorViews({
   studentAssignments,
   activities,
   onAwardCoins,
+  onAwardCoinsToAll,
   preselectedStudentAdNo,
   onClearPreselectedStudent,
   onQuickGiveCoinsToStudent,
@@ -500,6 +588,7 @@ export function MentorViews({
               activities={activities}
               coinRecords={coinRecords}
               onAwardCoins={onAwardCoins}
+              onAwardCoinsToAll={onAwardCoinsToAll}
               preselectedStudentAdNo={preselectedStudentAdNo}
               onClearPreselectedStudent={onClearPreselectedStudent}
             />
@@ -965,6 +1054,7 @@ export function MentorViews({
             activities={activities}
             coinRecords={coinRecords}
             onAwardCoins={onAwardCoins}
+            onAwardCoinsToAll={onAwardCoinsToAll}
             preselectedStudentAdNo={preselectedStudentAdNo}
             onClearPreselectedStudent={onClearPreselectedStudent}
             compact
