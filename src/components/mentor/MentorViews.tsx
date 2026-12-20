@@ -73,11 +73,26 @@ export function GiveCoinsFormCard({
     [activities]
   );
 
+  const availableCategories = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    activeActivities.forEach((a) => {
+      if (a.category && !seen.has(a.category)) {
+        seen.add(a.category);
+        list.push(a.category);
+      }
+    });
+    return list;
+  }, [activeActivities]);
+
   const [studentQuery, setStudentQuery] = useState('');
   const [selectedStudentAdNo, setSelectedStudentAdNo] = useState<string>(
     preselectedStudentAdNo || ''
   );
   const [showDropdown, setShowDropdown] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<string>(
+    availableCategories[0] || ''
+  );
   const [selectedActivityId, setSelectedActivityId] = useState<string>(
     activeActivities[0]?.activityId || ''
   );
@@ -95,19 +110,43 @@ export function GiveCoinsFormCard({
     }
   }, [preselectedStudentAdNo, assignedStudents, onClearPreselectedStudent]);
 
-  // Keep selectedActivityId synced if an activity gets deactivated by Admin
+  // Keep selectedCategory synced if categories change
   React.useEffect(() => {
     if (
-      activeActivities.length > 0 &&
-      !activeActivities.some((a) => a.activityId === selectedActivityId)
+      availableCategories.length > 0 &&
+      !availableCategories.includes(selectedCategory)
     ) {
-      setSelectedActivityId(activeActivities[0].activityId);
+      setSelectedCategory(availableCategories[0]);
+    } else if (availableCategories.length === 0 && selectedCategory !== '') {
+      setSelectedCategory('');
     }
-  }, [activeActivities, selectedActivityId]);
+  }, [availableCategories, selectedCategory]);
+
+  const filteredActivities = useMemo(
+    () =>
+      selectedCategory
+        ? activeActivities.filter((a) => a.category === selectedCategory)
+        : activeActivities,
+    [activeActivities, selectedCategory]
+  );
+
+  // Keep selectedActivityId synced with selected category & active activities
+  React.useEffect(() => {
+    if (
+      filteredActivities.length > 0 &&
+      !filteredActivities.some((a) => a.activityId === selectedActivityId)
+    ) {
+      setSelectedActivityId(filteredActivities[0].activityId);
+    } else if (filteredActivities.length === 0 && selectedActivityId !== '') {
+      setSelectedActivityId('');
+    }
+  }, [filteredActivities, selectedActivityId]);
 
   const selectedActivity = useMemo(
-    () => activeActivities.find((a) => a.activityId === selectedActivityId) || activeActivities[0],
-    [activeActivities, selectedActivityId]
+    () =>
+      filteredActivities.find((a) => a.activityId === selectedActivityId) ||
+      filteredActivities[0],
+    [filteredActivities, selectedActivityId]
   );
 
   const selectedStudent = useMemo(
@@ -274,7 +313,36 @@ export function GiveCoinsFormCard({
           </select>
         </div>
 
-        {/* Field 3: Select Activity (only active activities from system settings) */}
+        {/* Field 3: Select Category */}
+        <div>
+          <label htmlFor="mentor-category-select" className="block text-xs font-semibold text-[#1E293B] mb-1.5">
+            Select Category
+          </label>
+          <select
+            id="mentor-category-select"
+            value={selectedCategory}
+            onChange={(e) => {
+              const nextCat = e.target.value;
+              setSelectedCategory(nextCat);
+              const firstInCat = activeActivities.find((a) => a.category === nextCat);
+              setSelectedActivityId(firstInCat?.activityId || '');
+              setFormError('');
+            }}
+            className="w-full px-3 py-2.5 text-sm bg-white border border-slate-200 rounded-lg text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB] transition"
+          >
+            {availableCategories.length === 0 ? (
+              <option value="">No active categories available</option>
+            ) : (
+              availableCategories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))
+            )}
+          </select>
+        </div>
+
+        {/* Field 4: Select Activity (filtered by selected category) */}
         <div>
           <label htmlFor="mentor-activity-select" className="block text-xs font-semibold text-[#1E293B] mb-1.5">
             Select Activity
@@ -283,13 +351,18 @@ export function GiveCoinsFormCard({
             id="mentor-activity-select"
             value={selectedActivity?.activityId || ''}
             onChange={(e) => setSelectedActivityId(e.target.value)}
-            className="w-full px-3 py-2.5 text-sm bg-white border border-slate-200 rounded-lg text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB] transition"
+            disabled={filteredActivities.length === 0}
+            className="w-full px-3 py-2.5 text-sm bg-white border border-slate-200 rounded-lg text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB] transition disabled:bg-slate-100 disabled:text-slate-400"
           >
-            {activeActivities.map((act) => (
-              <option key={act.activityId} value={act.activityId}>
-                {act.activityName} ({act.coinPoints} Coins)
-              </option>
-            ))}
+            {filteredActivities.length === 0 ? (
+              <option value="">No active activities in this category</option>
+            ) : (
+              filteredActivities.map((act) => (
+                <option key={act.activityId} value={act.activityId}>
+                  {act.activityName} ({act.coinPoints} Coins)
+                </option>
+              ))
+            )}
           </select>
         </div>
 
@@ -415,7 +488,7 @@ export function MentorViews({
             Give Coins to Mentees
           </h1>
           <p className="text-sm text-[#64748B] mt-1">
-            Award Mentor Coins instantly to students in your{' '}
+            Award Sanabil Coins instantly to students in your{' '}
             <span className="font-semibold text-[#172554]">{menteeGroupLabel}</span>.
           </p>
         </div>
@@ -815,7 +888,7 @@ export function MentorViews({
   return (
     <div className="space-y-6">
       {/* Greeting Header */}
-      <div>
+      <div className="animate-fade-up">
         <h1 className="text-2xl sm:text-[28px] font-extrabold text-[#172554] tracking-tight">
           Assalamu Alaikum, {currentUser.fullName}!
         </h1>
@@ -827,10 +900,10 @@ export function MentorViews({
       </div>
 
       {/* Top Stats + Motivation Banner Row */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch animate-fade-up-1">
         <div className="xl:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
           {/* Stat 1: Total Mentees */}
-          <div className="card-surface p-5 flex items-center gap-4">
+          <div className="card-surface card-hover p-5 flex items-center gap-4">
             <div className="w-12 h-12 rounded-full bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
               <Users className="w-6 h-6" />
             </div>
@@ -845,7 +918,7 @@ export function MentorViews({
           </div>
 
           {/* Stat 2: Total Coins Given */}
-          <div className="card-surface p-5 flex items-center gap-4">
+          <div className="card-surface card-hover p-5 flex items-center gap-4">
             <CoinStackIcon className="w-12 h-12 shrink-0" />
             <div className="min-w-0">
               <div className="text-xs font-semibold text-[#64748B]">Total Coins Given</div>
@@ -856,7 +929,7 @@ export function MentorViews({
           </div>
 
           {/* Stat 3: Total Transactions / Activities Done */}
-          <div className="card-surface p-5 flex items-center gap-4">
+          <div className="card-surface card-hover p-5 flex items-center gap-4">
             <div className="w-12 h-12 rounded-full bg-[#F3E8FF] text-[#7C3AED] flex items-center justify-center shrink-0">
               <Star className="w-6 h-6 fill-[#7C3AED]" />
             </div>
@@ -870,7 +943,7 @@ export function MentorViews({
         </div>
 
         {/* Motivation Trophy Banner Card */}
-        <div className="xl:col-span-4 mentor-trophy-gradient rounded-xl border border-blue-200/70 px-5 py-4 flex items-center justify-between gap-3 overflow-hidden shadow-xs">
+        <div className="xl:col-span-4 mentor-trophy-gradient rounded-xl border border-blue-200/70 px-5 py-4 flex items-center justify-between gap-3 overflow-hidden shadow-xs card-hover">
           <div className="min-w-0">
             <div className="text-sm font-extrabold text-[#172554] tracking-tight">
               Guide · Motivate · Reward
@@ -879,12 +952,12 @@ export function MentorViews({
               Together for a Better Learning Journey
             </p>
           </div>
-          <TrophyWreathIllustration className="w-24 h-20 shrink-0" />
+          <TrophyWreathIllustration className="w-24 h-20 shrink-0 animate-float-slow" />
         </div>
       </div>
 
       {/* Main 3-Column Row: Give Coins | Recent Activities | Students Overview */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch animate-fade-up-2">
         {/* Left: Give Coins Form */}
         <div className="lg:col-span-4">
           <GiveCoinsFormCard

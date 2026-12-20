@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  ACTIVITY_CATEGORIES,
   Activity,
   ActivityCategory,
   ActivityIconType,
@@ -61,12 +62,26 @@ interface AdminViewsProps {
   onConfirmAction?: (options: ConfirmDialogOptions) => Promise<boolean>;
 }
 
-const CATEGORY_STYLES: Record<ActivityCategory, string> = {
+const CATEGORY_STYLES: Record<string, string> = {
+  Publication: 'bg-[#DBEAFE] text-[#1D4ED8]',
+  'Outer Activities': 'bg-[#CCFBF1] text-[#0F766E]',
+  'Inner Campus Contests': 'bg-[#EDE9FE] text-[#6D28D9]',
+  'Sidra Programs': 'bg-[#E0E7FF] text-[#4338CA]',
+  'Class Union Programs': 'bg-[#FCE7F3] text-[#BE185D]',
+  Examination: 'bg-[#FEE2E2] text-[#B91C1C]',
+  Ibadat: 'bg-[#DCFCE7] text-[#15803D]',
+  'Special Appreciation': 'bg-[#FEF3C7] text-[#B45309]',
+  'Self Improvements': 'bg-[#E0F2FE] text-[#0369A1]',
+  'Arts Fest': 'bg-[#FAE8FF] text-[#A21CAF]',
+  Sibaq: 'bg-[#FFEDD5] text-[#C2410C]',
   Academic: 'bg-[#DBEAFE] text-[#1D4ED8]',
   Literary: 'bg-[#EDE9FE] text-[#6D28D9]',
   Creative: 'bg-[#CCFBF1] text-[#0F766E]',
   'Co-Curricular': 'bg-[#FEF3C7] text-[#B45309]',
 };
+
+const DEFAULT_CATEGORY_STYLE = 'bg-slate-100 text-slate-700';
+const CUSTOM_CATEGORY_VALUE = '__CUSTOM__';
 
 export function AdminViews({
   activePage,
@@ -90,7 +105,8 @@ export function AdminViews({
   const [activityModalOpen, setActivityModalOpen] = useState(false);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [actName, setActName] = useState('');
-  const [actCategory, setActCategory] = useState<ActivityCategory>('Academic');
+  const [actCategory, setActCategory] = useState<ActivityCategory>(ACTIVITY_CATEGORIES[0]);
+  const [customCategory, setCustomCategory] = useState('');
   const [actPoints, setActPoints] = useState<number>(10);
   const [actDesc, setActDesc] = useState('');
   const [actIcon, setActIcon] = useState<ActivityIconType>('essay');
@@ -158,10 +174,23 @@ export function AdminViews({
     [coinRecords]
   );
 
+  const categoryOptions = useMemo(() => {
+    const base: string[] = [...ACTIVITY_CATEGORIES];
+    const seen = new Set(base);
+    activities.forEach((a) => {
+      if (a.category && !seen.has(a.category)) {
+        seen.add(a.category);
+        base.push(a.category);
+      }
+    });
+    return base;
+  }, [activities]);
+
   const openAddActivityModal = () => {
     setEditingActivity(null);
     setActName('');
-    setActCategory('Academic');
+    setActCategory(ACTIVITY_CATEGORIES[0]);
+    setCustomCategory('');
     setActPoints(10);
     setActDesc('');
     setActIcon('essay');
@@ -173,6 +202,7 @@ export function AdminViews({
     setEditingActivity(activity);
     setActName(activity.activityName);
     setActCategory(activity.category);
+    setCustomCategory('');
     setActPoints(activity.coinPoints);
     setActDesc(activity.description);
     setActIcon(activity.iconType);
@@ -182,13 +212,15 @@ export function AdminViews({
 
   const handleSaveActivity = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!actName.trim() || actPoints <= 0) return;
+    const resolvedCategory =
+      actCategory === CUSTOM_CATEGORY_VALUE ? customCategory.trim() : actCategory.trim();
+    if (!actName.trim() || !resolvedCategory || actPoints <= 0) return;
 
     if (editingActivity) {
       onUpdateActivity({
         ...editingActivity,
         activityName: actName.trim(),
-        category: actCategory,
+        category: resolvedCategory,
         coinPoints: Number(actPoints),
         description: actDesc.trim(),
         iconType: actIcon,
@@ -198,7 +230,7 @@ export function AdminViews({
     } else {
       onAddActivity({
         activityName: actName.trim(),
-        category: actCategory,
+        category: resolvedCategory,
         coinPoints: Number(actPoints),
         description: actDesc.trim(),
         iconType: actIcon,
@@ -335,7 +367,7 @@ export function AdminViews({
                   <td className="py-3.5 px-4">
                     <span
                       className={`inline-block px-2.5 py-0.5 rounded-md text-xs font-semibold ${
-                        CATEGORY_STYLES[act.category]
+                        CATEGORY_STYLES[act.category] || DEFAULT_CATEGORY_STYLE
                       }`}
                     >
                       {act.category}
@@ -399,7 +431,7 @@ export function AdminViews({
                     <div className="font-bold text-[#172554]">{act.activityName}</div>
                     <span
                       className={`inline-block mt-0.5 px-2 py-0.5 rounded text-[11px] font-semibold ${
-                        CATEGORY_STYLES[act.category]
+                        CATEGORY_STYLES[act.category] || DEFAULT_CATEGORY_STYLE
                       }`}
                     >
                       {act.category}
@@ -491,14 +523,32 @@ export function AdminViews({
                     </label>
                     <select
                       value={actCategory}
-                      onChange={(e) => setActCategory(e.target.value as ActivityCategory)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setActCategory(val);
+                        if (val !== CUSTOM_CATEGORY_VALUE) {
+                          setCustomCategory('');
+                        }
+                      }}
                       className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB]"
                     >
-                      <option value="Academic">Academic</option>
-                      <option value="Literary">Literary</option>
-                      <option value="Creative">Creative</option>
-                      <option value="Co-Curricular">Co-Curricular</option>
+                      {categoryOptions.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                      <option value={CUSTOM_CATEGORY_VALUE}>+ Custom Category</option>
                     </select>
+                    {actCategory === CUSTOM_CATEGORY_VALUE && (
+                      <input
+                        type="text"
+                        required
+                        value={customCategory}
+                        onChange={(e) => setCustomCategory(e.target.value)}
+                        placeholder="Enter custom category name"
+                        className="mt-2 w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB]"
+                      />
+                    )}
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#1E293B] mb-1.5">
@@ -1359,7 +1409,7 @@ export function AdminViews({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-up">
         <div>
           <h1 className="text-2xl sm:text-[28px] font-extrabold text-[#172554] tracking-tight">
             Admin Dashboard
@@ -1377,8 +1427,8 @@ export function AdminViews({
       </div>
 
       {/* 4 KPI Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="card-surface p-5 flex items-center gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 animate-fade-up-1">
+        <div className="card-surface card-hover p-5 flex items-center gap-4">
           <div className="w-12 h-12 rounded-full bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
             <Users className="w-6 h-6" />
           </div>
@@ -1390,7 +1440,7 @@ export function AdminViews({
           </div>
         </div>
 
-        <div className="card-surface p-5 flex items-center gap-4">
+        <div className="card-surface card-hover p-5 flex items-center gap-4">
           <div className="w-12 h-12 rounded-full bg-[#EEF2FF] text-[#4F46E5] flex items-center justify-center shrink-0">
             <UserCheck className="w-6 h-6" />
           </div>
@@ -1402,7 +1452,7 @@ export function AdminViews({
           </div>
         </div>
 
-        <div className="card-surface p-5 flex items-center gap-4">
+        <div className="card-surface card-hover p-5 flex items-center gap-4">
           <CoinStackIcon className="w-12 h-12 shrink-0" />
           <div>
             <div className="text-xs font-semibold text-[#64748B]">Total Coins Awarded</div>
@@ -1412,7 +1462,7 @@ export function AdminViews({
           </div>
         </div>
 
-        <div className="card-surface p-5 flex items-center gap-4">
+        <div className="card-surface card-hover p-5 flex items-center gap-4">
           <div className="w-12 h-12 rounded-full bg-[#DCFCE7] text-[#16A34A] flex items-center justify-center shrink-0">
             <Trophy className="w-6 h-6" />
           </div>
@@ -1426,7 +1476,7 @@ export function AdminViews({
       </div>
 
       {/* Primary Row: Top 3 Students + Monthly Overview (exact Image 2 bottom-left layout) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch animate-fade-up-2">
         <div className="lg:col-span-5 card-surface p-5 flex flex-col">
           <div className="flex items-center justify-between gap-2 mb-4">
             <h2 className="text-base font-bold text-[#172554]">Top 3 Students</h2>

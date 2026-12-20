@@ -467,6 +467,77 @@ export async function updateUsername(
   return { ok: true, username: trimmed };
 }
 
+export async function updateUserContact(
+  userId: string,
+  updates: { email?: string; phone?: string }
+): Promise<{ ok: boolean; error?: string; email?: string; phone?: string }> {
+  const nextFields: { email?: string; phone?: string } = {};
+
+  if (updates.email !== undefined) {
+    const trimmedEmail = updates.email.trim();
+    if (!trimmedEmail || trimmedEmail.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      return { ok: false, error: 'Please enter a valid email address.' };
+    }
+    nextFields.email = trimmedEmail;
+  }
+
+  if (updates.phone !== undefined) {
+    const trimmedPhone = updates.phone.trim();
+    if (trimmedPhone.length < 6 || trimmedPhone.length > 25 || !/^[+\d\s()-]+$/.test(trimmedPhone)) {
+      return { ok: false, error: 'Please enter a valid phone number (6–25 characters).' };
+    }
+    nextFields.phone = trimmedPhone;
+  }
+
+  if (nextFields.email === undefined && nextFields.phone === undefined) {
+    return { ok: false, error: 'Email or phone number is required.' };
+  }
+
+  const sb = getSupabaseAdminClient();
+  if (sb) {
+    if (nextFields.email !== undefined) {
+      const lowerEmail = nextFields.email.toLowerCase();
+      const { data: allProfiles, error: fetchErr } = await sb
+        .from('profiles')
+        .select('user_id, email');
+      if (fetchErr) return { ok: false, error: fetchErr.message };
+      const duplicate = (allProfiles || []).some(
+        (u) => u.user_id !== userId && String(u.email || '').toLowerCase() === lowerEmail
+      );
+      if (duplicate) {
+        return { ok: false, error: 'This email address is already in use by another user.' };
+      }
+    }
+
+    const { error } = await sb
+      .from('profiles')
+      .update(nextFields)
+      .eq('user_id', userId);
+    if (error) return { ok: false, error: error.message };
+    return { ok: true, ...nextFields };
+  }
+
+  const target = localState.users.find((u) => u.userId === userId);
+  if (!target) return { ok: false, error: 'User not found.' };
+
+  if (nextFields.email !== undefined) {
+    const lowerEmail = nextFields.email.toLowerCase();
+    const duplicate = localState.users.some(
+      (u) => u.userId !== userId && u.email.toLowerCase() === lowerEmail
+    );
+    if (duplicate) {
+      return { ok: false, error: 'This email address is already in use by another user.' };
+    }
+    target.email = nextFields.email;
+  }
+
+  if (nextFields.phone !== undefined) {
+    target.phone = nextFields.phone;
+  }
+
+  return { ok: true, ...nextFields };
+}
+
 export async function updatePassword(
   userId: string,
   currentPassword: string,

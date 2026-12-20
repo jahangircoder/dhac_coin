@@ -119,7 +119,7 @@ export function StudentViews({
               My Coin History
             </h1>
             <p className="text-sm text-[#64748B] mt-0.5">
-              Personal record of every Mentor Coin awarded to {currentUser.fullName} ({studentAdNo}).
+              Personal record of every Sanabil Coin awarded to {currentUser.fullName} ({studentAdNo}).
             </p>
           </div>
           <div className="card-surface px-4 py-2.5 flex items-center gap-3 self-start">
@@ -262,7 +262,7 @@ export function StudentViews({
               Student Leaderboard
             </h1>
             <p className="text-sm text-[#64748B] mt-0.5">
-              Live rankings calculated automatically from verified Mentor Coin awards.
+              Live rankings calculated automatically from verified Sanabil Coin awards.
             </p>
           </div>
           <div className="card-surface px-4 py-2.5 flex items-center gap-2.5 self-start">
@@ -364,7 +364,7 @@ export function StudentViews({
   return (
     <div className="space-y-5">
       {/* Greeting Banner with Seamless Campus Illustration Backdrop */}
-      <div className="relative overflow-hidden bg-[#F8FAFC] pt-1 pb-3">
+      <div className="relative overflow-hidden bg-[#F8FAFC] pt-1 pb-3 animate-fade-up">
         <div className="relative z-10 max-w-lg">
           <h1 className="text-2xl sm:text-[30px] font-extrabold text-[#172554] tracking-tight leading-tight">
             Assalamu Alaikum, {firstName}!
@@ -383,9 +383,9 @@ export function StudentViews({
       </div>
 
       {/* Hero Golden Coin Banner Card (matching Image 1) */}
-      <div className="gold-banner-gradient rounded-2xl px-5 sm:px-8 py-5 sm:py-6 border border-[#F59E0B]/30 shadow-sm flex flex-col md:flex-row items-center justify-between gap-5">
+      <div className="gold-banner-gradient rounded-2xl px-5 sm:px-8 py-5 sm:py-6 border border-[#F59E0B]/30 shadow-sm flex flex-col md:flex-row items-center justify-between gap-5 animate-fade-up-1 card-hover">
         <div className="flex items-center gap-5 sm:gap-7">
-          <HeroGoldCoin className="w-20 h-20 sm:w-24 sm:h-24" />
+          <HeroGoldCoin className="w-20 h-20 sm:w-24 sm:h-24 animate-float-slow" />
           <div className="hidden sm:block w-px h-16 bg-[#D97706]/25" />
           <div>
             <div className="text-4xl sm:text-5xl font-extrabold text-[#172554] tracking-tight tabular-nums leading-none">
@@ -419,8 +419,8 @@ export function StudentViews({
       </div>
 
       {/* 3 Stat Cards Row: This Month | Activities | Current Rank */}
-      <div className="grid grid-cols-3 gap-3 sm:gap-5">
-        <div className="card-surface p-3.5 sm:p-5 flex flex-col sm:flex-row items-center sm:items-center gap-2.5 sm:gap-4 text-center sm:text-left">
+      <div className="grid grid-cols-3 gap-3 sm:gap-5 animate-fade-up-2">
+        <div className="card-surface card-hover p-3.5 sm:p-5 flex flex-col sm:flex-row items-center sm:items-center gap-2.5 sm:gap-4 text-center sm:text-left">
           <div className="w-11 h-11 sm:w-13 sm:h-13 rounded-full bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
             <Calendar className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
@@ -432,7 +432,7 @@ export function StudentViews({
           </div>
         </div>
 
-        <div className="card-surface p-3.5 sm:p-5 flex flex-col sm:flex-row items-center sm:items-center gap-2.5 sm:gap-4 text-center sm:text-left">
+        <div className="card-surface card-hover p-3.5 sm:p-5 flex flex-col sm:flex-row items-center sm:items-center gap-2.5 sm:gap-4 text-center sm:text-left">
           <div className="w-11 h-11 sm:w-13 sm:h-13 rounded-full bg-[#DCFCE7] text-[#16A34A] flex items-center justify-center shrink-0">
             <Gift className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
@@ -444,7 +444,7 @@ export function StudentViews({
           </div>
         </div>
 
-        <div className="card-surface p-3.5 sm:p-5 flex flex-col sm:flex-row items-center sm:items-center gap-2.5 sm:gap-4 text-center sm:text-left">
+        <div className="card-surface card-hover p-3.5 sm:p-5 flex flex-col sm:flex-row items-center sm:items-center gap-2.5 sm:gap-4 text-center sm:text-left">
           <div className="w-11 h-11 sm:w-13 sm:h-13 rounded-full bg-[#F3E8FF] text-[#7C3AED] flex items-center justify-center shrink-0">
             <Trophy className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>

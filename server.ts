@@ -24,6 +24,7 @@ import {
   updateMentorName,
   updatePassword,
   updateSystemSettings,
+  updateUserContact,
   updateUsername,
   uploadUserAvatar,
 } from './server/repository';
@@ -147,6 +148,30 @@ async function startServer() {
       res.json({ username: result.username });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Update failed.' });
+    }
+  });
+
+  // Edit Contact Info (Email & Phone - Owner only)
+  app.patch('/api/users/:userId/contact', requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { userId } = req.params;
+      if (req.auth!.userId !== userId) {
+        res.status(403).json({ error: 'You can only edit your own contact details.' });
+        return;
+      }
+      const { email, phone } = req.body as { email?: string; phone?: string };
+      if (email === undefined && phone === undefined) {
+        res.status(400).json({ error: 'Email or phone number is required.' });
+        return;
+      }
+      const result = await updateUserContact(userId, { email, phone });
+      if (!result.ok) {
+        res.status(400).json({ error: result.error });
+        return;
+      }
+      res.json({ email: result.email, phone: result.phone });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Contact update failed.' });
     }
   });
 
@@ -398,7 +423,7 @@ async function startServer() {
 
   app.listen(PORT, '0.0.0.0', () => {
     const mode = isSupabaseConfigured() ? 'Supabase Postgres + Storage' : 'Local Node.js Fallback';
-    console.log(`Mentor Coin Node.js server listening on http://localhost:${PORT} [${mode}]`);
+    console.log(`Sanabil Node.js server listening on http://localhost:${PORT} [${mode}]`);
   });
 }
 

@@ -156,8 +156,7 @@ export function MentorCoinLogo({ compact = false }: { compact?: boolean }) {
         />
       </div>
       <div className={`font-extrabold tracking-tight leading-none whitespace-nowrap ${compact ? 'text-base' : 'text-[19px]'}`}>
-        <span className="text-white">MENTOR </span>
-        <span className="text-[#FACC15]">COIN</span>
+        <span className="text-white">SANABIL</span>
       </div>
     </div>
   );

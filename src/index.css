@@ -49,6 +49,166 @@
   box-shadow: 0 2px 10px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03);
 }
 
+.card-hover {
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 220ms ease,
+    border-color 220ms ease;
+}
+
+.card-hover:hover {
+  transform: translateY(-3px);
+  border-color: rgba(37, 99, 235, 0.28);
+  box-shadow: 0 12px 24px -8px rgba(23, 37, 84, 0.12), 0 4px 10px -2px rgba(37, 99, 235, 0.08);
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeSlideUp 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-fade-up-1 {
+  animation: fadeSlideUp 460ms cubic-bezier(0.16, 1, 0.3, 1) 70ms both;
+}
+
+.animate-fade-up-2 {
+  animation: fadeSlideUp 460ms cubic-bezier(0.16, 1, 0.3, 1) 140ms both;
+}
+
+.animate-fade-up-3 {
+  animation: fadeSlideUp 460ms cubic-bezier(0.16, 1, 0.3, 1) 210ms both;
+}
+
+.animate-float-slow {
+  animation: floatSlow 3.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-fade-up-1,
+  .animate-fade-up-2,
+  .animate-fade-up-3,
+  .animate-float-slow,
+  .animate-card-3d-in,
+  .animate-orbit-slow,
+  .animate-orbit-reverse,
+  .animate-spotlight,
+  .animate-coin-3d {
+    animation: none !important;
+  }
+  .card-hover {
+    transition: none;
+  }
+  .card-hover:hover {
+    transform: none;
+  }
+}
+
+/* 3D Animated Login Scene */
+.login-perspective {
+  perspective: 1200px;
+}
+
+@keyframes cardFloatIn3D {
+  from {
+    opacity: 0;
+    transform: perspective(1200px) rotateX(10deg) translateY(28px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1200px) rotateX(0deg) translateY(0) scale(1);
+  }
+}
+
+@keyframes orbitSpin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes orbitSpinReverse {
+  from {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+}
+
+@keyframes spotlightPulse {
+  0%, 100% {
+    opacity: 0.65;
+    transform: translateX(-50%) scaleX(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: translateX(-50%) scaleX(1.06);
+  }
+}
+
+@keyframes coinTumble3D {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14vh, 0) rotateX(15deg) rotateY(0deg) rotateZ(-8deg);
+  }
+  10% {
+    opacity: var(--coin-opacity, 0.85);
+  }
+  50% {
+    transform: translate3d(var(--coin-drift, 18px), 50vh, 24px) rotateX(-18deg) rotateY(360deg) rotateZ(12deg);
+  }
+  90% {
+    opacity: var(--coin-opacity, 0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--coin-drift, 18px) * -0.5), 114vh, 0) rotateX(15deg) rotateY(720deg) rotateZ(-8deg);
+  }
+}
+
+.animate-card-3d-in {
+  animation: cardFloatIn3D 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-orbit-slow {
+  animation: orbitSpin 42s linear infinite;
+}
+
+.animate-orbit-reverse {
+  animation: orbitSpinReverse 30s linear infinite;
+}
+
+.animate-spotlight {
+  animation: spotlightPulse 5s ease-in-out infinite;
+}
+
+.animate-coin-3d {
+  animation: coinTumble3D var(--coin-duration, 9s) linear var(--coin-delay, 0s) infinite;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+
 /* Custom subtle scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

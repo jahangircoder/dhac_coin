@@ -87,6 +87,19 @@ export function apiUpdateUsername(
   });
 }
 
+export function apiUpdateContact(
+  userId: string,
+  updates: { email?: string; phone?: string }
+): Promise<{ email?: string; phone?: string }> {
+  return apiRequest<{ email?: string; phone?: string }>(
+    `/api/users/${encodeURIComponent(userId)}/contact`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(updates),
+    }
+  );
+}
+
 export function apiUpdatePassword(
   userId: string,
   currentPassword: string,

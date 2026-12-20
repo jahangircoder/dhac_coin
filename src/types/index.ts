@@ -4,7 +4,21 @@ export type AccountStatus = 'Active' | 'Inactive';
 
 export type TransactionStatus = 'Approved' | 'Cancelled';
 
-export type ActivityCategory = 'Academic' | 'Literary' | 'Creative' | 'Co-Curricular';
+export const ACTIVITY_CATEGORIES = [
+  'Publication',
+  'Outer Activities',
+  'Inner Campus Contests',
+  'Sidra Programs',
+  'Class Union Programs',
+  'Examination',
+  'Ibadat',
+  'Special Appreciation',
+  'Self Improvements',
+  'Arts Fest',
+  'Sibaq',
+] as const;
+
+export type ActivityCategory = string;
 
 export type ActivityIconType =
   | 'essay'

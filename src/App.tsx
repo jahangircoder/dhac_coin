@@ -63,6 +63,7 @@ import {
   apiUpdateMentorName,
   apiUpdatePassword,
   apiUpdateSettings,
+  apiUpdateContact,
   apiUpdateUsername,
   apiUploadAvatar,
   fetchBootstrap,
@@ -183,7 +184,7 @@ export default function App() {
       const activity = activities.find((a) => a.activityId === activityId);
       const confirmed = await requestConfirm({
         title: 'Confirm Coin Award',
-        message: `Award +${activity?.coinPoints ?? ''} Mentor Coins to ${student?.studentName || studentAdNo} (${studentAdNo}) for "${activity?.activityName || activityId}"?`,
+        message: `Award +${activity?.coinPoints ?? ''} Sanabil Coins to ${student?.studentName || studentAdNo} (${studentAdNo}) for "${activity?.activityName || activityId}"?`,
         confirmLabel: 'Award Coins',
       });
       if (!confirmed) return false;
@@ -490,6 +491,49 @@ export default function App() {
     [currentUser, requestConfirm, pushToast]
   );
 
+  const handleUpdateContact = useCallback(
+    async (updates: { email?: string; phone?: string }): Promise<{ ok: boolean; error?: string }> => {
+      if (!currentUser) return { ok: false, error: 'No active account found.' };
+      const label = updates.email !== undefined && updates.phone === undefined
+        ? 'email address'
+        : updates.phone !== undefined && updates.email === undefined
+          ? 'phone number'
+          : 'contact details';
+      const confirmed = await requestConfirm({
+        title: 'Confirm Contact Update',
+        message: `Save changes to your ${label}?`,
+        confirmLabel: 'Save Changes',
+      });
+      if (!confirmed) return { ok: false, error: 'Contact update cancelled.' };
+      try {
+        const updated = await apiUpdateContact(currentUser.userId, updates);
+        setUsers((prev) =>
+          prev.map((u) =>
+            u.userId === currentUser.userId
+              ? {
+                  ...u,
+                  ...(updated.email !== undefined ? { email: updated.email } : {}),
+                  ...(updated.phone !== undefined ? { phone: updated.phone } : {}),
+                }
+              : u
+          )
+        );
+        pushToast(
+          'Profile Updated',
+          updates.email !== undefined && updates.phone === undefined
+            ? `Email updated to ${updated.email}.`
+            : updates.phone !== undefined && updates.email === undefined
+              ? `Phone number updated to ${updated.phone}.`
+              : 'Contact details updated.'
+        );
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : 'Contact update failed.' };
+      }
+    },
+    [currentUser, requestConfirm, pushToast]
+  );
+
   // Navigation items by Role (Strictly matching Prompt + Attached Mockups)
   const navItems: NavItem[] = useMemo(() => {
     if (!currentUser) return [];
@@ -655,7 +699,7 @@ export default function App() {
             </button>
           </div>
           <div className="text-center text-[11px] font-medium italic text-blue-200/80 pb-2 tracking-wide">
-            Learn · Participate · Earn
+            SOWING EFFORT HARVESTING EXCELLENCE
           </div>
           <CampusBuildingSilhouette variant="sidebar" className="w-full h-24 block" />
         </div>
@@ -862,6 +906,7 @@ export default function App() {
               onResetProfilePhoto={handleResetProfilePhoto}
               onChangePassword={handleChangePassword}
               onUpdateUsername={handleUpdateUsername}
+              onUpdateContact={handleUpdateContact}
             />
           ) : currentUser.role === 'Mentor' ? (
             <MentorViews

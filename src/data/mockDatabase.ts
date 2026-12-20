@@ -8,7 +8,7 @@ import {
 export const INITIAL_SYSTEM_SETTINGS: SystemSettings = {
   institutionName: 'Darul Huda Islamic University',
   academicYear: '2026–2027',
-  coinLabel: 'Mentor Coins',
+  coinLabel: 'Sanabil Coins',
   allowStudentLeaderboard: true,
 };
 
